@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5 AM</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    width: 390px;
+    height: 693px;
+    overflow: hidden;
+    background: linear-gradient(29deg, #001d44 0%, #0151b8 65%, #005ac4 100%);
+    transition: background 0.8s ease;
+  }
+
+  .orb {
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    left: 50%;
+    bottom: -180px;
+    transform: translateX(-50%);
+    background: radial-gradient(circle, #e87d49cc 0%, #e87d4900 70%);
+    mix-blend-mode: lighten;
+    animation: orbPulse 6s ease-in-out infinite;
+    transition: background 0.8s ease;
+  }
+
+  @keyframes orbPulse {
+    0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.85; }
+    50%       { transform: translateX(-50%) scale(1.09); opacity: 1; }
+  }
+
+  .stripes {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .stripe-track {
+    position: absolute;
+    width: 220%;
+    left: -60%;
+    top: -20%;
+    height: 140%;
+    transform: rotate(-7.65deg);
+    transform-origin: center center;
+  }
+
+  .stripe {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 9px;
+    background: #e87d49;
+    border-top: 5px solid #001d44;
+    animation: stripeDrift 14s linear infinite;
+    transition: background 0.6s ease, border-color 0.6s ease;
+  }
+
+  @keyframes stripeDrift {
+    0%   { transform: translateY(0px); }
+    100% { transform: translateY(114px); }
+  }
+
+  .type-wrap {
+    position: absolute;
+    bottom: 36%;
+    left: 18px;
+    overflow: hidden;
+  }
+
+  .headline {
+    font-size: 118px;
+    font-weight: 300;
+    color: white;
+    letter-spacing: -22px;
+    line-height: 1;
+    text-transform: uppercase;
+    font-family: 'KyivType Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    animation: typeReveal 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    transform: translateY(120%);
+    opacity: 0;
+  }
+
+  @keyframes typeReveal {
+    0%   { transform: translateY(120%); opacity: 0; }
+    100% { transform: translateY(0%);   opacity: 1; }
+  }
+
+  .scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px, transparent 3px,
+      rgba(0,0,0,0.04) 3px, rgba(0,0,0,0.04) 4px
+    );
+    pointer-events: none;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.55) 100%);
+    pointer-events: none;
+  }
+
+  .time-selector {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 10;
+  }
+
+  .time-btn {
+    padding: 5px 11px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    border: 1px solid rgba(255,255,255,0.18);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .time-btn.active, .time-btn:hover {
+    color: white;
+    border-color: rgba(255,255,255,0.7);
+    background: rgba(255,255,255,0.08);
+  }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.08s ease;
+  }
+  .flash.active { opacity: 0.1; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+  <div class="stripes">
+    <div class="stripe-track" id="stripeTrack"></div>
+  </div>
+  <div class="orb" id="orb"></div>
+  <div class="type-wrap">
+    <div class="headline" id="headline">5 AM</div>
+  </div>
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+  <div class="time-selector">
+    <button class="time-btn active" data-time="5am">5 AM</button>
+    <button class="time-btn" data-time="12pm">12 PM</button>
+    <button class="time-btn" data-time="9pm">9 PM</button>
+    <button class="time-btn" data-time="3am">3 AM</button>
+  </div>
+  <div class="flash" id="flash"></div>
+</div>
+
+<script>
+const times = {
+  "5am":  {
+    label: "5 AM",
+    bg: "linear-gradient(29deg, #001d44 0%, #0151b8 65%, #005ac4 100%)",
+    stripe: "#e87d49", border: "#001d44",
+    orb: "radial-gradient(circle, #e87d49cc 0%, #e87d4900 70%)",
+    speed: "14s"
+  },
+  "12pm": {
+    label: "12 PM",
+    bg: "linear-gradient(29deg, #7a2200 0%, #d95a00 55%, #f97316 100%)",
+    stripe: "#1a0800", border: "#0a0300",
+    orb: "radial-gradient(circle, #fef08acc 0%, #fbbf2400 70%)",
+    speed: "9s"
+  },
+  "9pm":  {
+    label: "9 PM",
+    bg: "linear-gradient(29deg, #2d0045 0%, #6b1a66 55%, #9b2a50 100%)",
+    stripe: "#f59e0b", border: "#1a0020",
+    orb: "radial-gradient(circle, #f472b6bb 0%, #ec489900 70%)",
+    speed: "18s"
+  },
+  "3am":  {
+    label: "3 AM",
+    bg: "linear-gradient(29deg, #00000d 0%, #08082a 65%, #0d0d33 100%)",
+    stripe: "#272755", border: "#05050f",
+    orb: "radial-gradient(circle, #4c1d9588 0%, #4c1d9500 70%)",
+    speed: "24s"
+  }
+};
+
+// Build stripes
+const track = document.getElementById("stripeTrack");
+const count = 24;
+for (let i = 0; i < count; i++) {
+  const s = document.createElement("div");
+  s.className = "stripe";
+  s.style.top = `${(i / count) * 100}%`;
+  s.style.animationDelay = `-${(i / count) * 14}s`;
+  track.appendChild(s);
+}
+
+function switchTime(key) {
+  const t = times[key];
+  const stage = document.getElementById("stage");
+  const orb   = document.getElementById("orb");
+  const hl    = document.getElementById("headline");
+  const flash = document.getElementById("flash");
+
+  flash.classList.add("active");
+  setTimeout(() => flash.classList.remove("active"), 120);
+
+  stage.style.background = t.bg;
+  orb.style.background   = t.orb;
+
+  document.querySelectorAll(".stripe").forEach(s => {
+    s.style.background      = t.stripe;
+    s.style.borderTopColor  = t.border;
+    s.style.animationDuration = t.speed;
+  });
+
+  hl.style.animation = "none";
+  hl.offsetHeight;
+  hl.style.animation = "";
+  hl.textContent = t.label;
+
+  document.querySelectorAll(".time-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.time === key)
+  );
+}
+
+document.querySelectorAll(".time-btn").forEach(btn =>
+  btn.addEventListener("click", () => switchTime(btn.dataset.time))
+);
+</script>
+</body>
+</html>
